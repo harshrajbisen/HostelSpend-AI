@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HostelSpend AI — Smart Expense &amp; Burn-Rate Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="header-radial-glow" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Navbar Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title-row">
+            <h1>HostelSpend <span class="accent-text">AI</span></h1>
+            <span class="gemini-badge">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              Powered by Gemini AI
+            </span>
+          </div>
+          <p class="subtitle">Smart Expense &amp; Burn-Rate Predictor for Hostel Survival</p>
+        </div>
+      </div>
+
+      <!-- Top-Right Navbar Actions: Personal Key Ready Badge / Compact API Key Input + Load Sample Data -->
+      <div class="navbar-actions">
+        <span id="engineReadyBadge" class="engine-ready-badge hidden" aria-label="AI Engine Status: Ready">
+          <span class="engine-ready-dot" aria-hidden="true"></span>
+          ⚡ AI Engine Ready
+        </span>
+
+        <div id="topApiKeyWrap" class="top-api-key-wrap hidden">
+          <div class="input-with-action top-api-input-box">
+            <input
+              type="password"
+              id="topApiKeyInput"
+              placeholder="Paste Gemini API Key (auto-saved)"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Gemini API Key"
+            />
+            <button
+              type="button"
+              id="toggleTopApiKeyBtn"
+              class="icon-btn"
+              aria-label="Show API Key"
+              aria-pressed="false"
+              title="Show/Hide API Key"
+            >
+              <svg id="topEyeOpen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg id="topEyeClosed" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="loadSampleBtn" class="btn-secondary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          Load Sample Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode Switcher Tabs -->
+    <nav class="mode-tabs" role="tablist" aria-label="HostelSpend AI Modes">
+      <button
+        type="button"
+        id="tabBurnRateBtn"
+        class="mode-tab active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="burnRateTabPanel"
+      >
+        📊 Burn-Rate Predictor
+      </button>
+      <button
+        type="button"
+        id="tabUdhaarBtn"
+        class="mode-tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="udhaarSplitterTabPanel"
+      >
+        💸 Hostel Udhaar Splitter — WhatsApp to UPI QR
+      </button>
+    </nav>
+
+    <!-- Main Workspace Grid: Burn-Rate Predictor -->
+    <main id="burnRateTabPanel" class="main-grid" role="tabpanel" aria-labelledby="tabBurnRateBtn">
+      <!-- Input Section -->
+      <section class="card input-card" aria-labelledby="inputSectionHeading">
+        <div class="card-header input-card-header">
+          <div>
+            <h2 id="inputSectionHeading">Messy Expense Dump</h2>
+            <p class="card-desc">Paste notes, upload .csv/.txt, or attach a receipt / UPI screenshot</p>
+          </div>
+          <div class="upload-wrap">
+            <input type="file" id="fileUploadInput" accept=".csv,.txt,text/plain,text/csv" class="sr-only" />
+            <button type="button" id="fileUploadBtn" class="btn-outline">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              Upload .CSV / .TXT
+            </button>
+
+            <input type="file" id="imageUploadInput" accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="sr-only" />
+            <button type="button" id="imageUploadBtn" class="btn-outline btn-outline-accent">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              Upload Receipt / UPI Screenshot
+            </button>
+          </div>
+        </div>
+
+        <div class="textarea-wrap">
+          <textarea
+            id="expensesInput"
+            rows="9"
+            placeholder="Mon: Chai 40, Zomato 350, Auto 100&#10;Tue: Maggi 30, Cold Drink 50, Uber 180&#10;Wed: Canteen 120, Printouts 45, Momos 90..."
+          ></textarea>
+          <div class="textarea-footer">
+            <span id="fileStatusText" class="muted-meta">Ready for input</span>
+            <button type="button" id="clearInputBtn" class="text-btn">Clear</button>
+          </div>
+        </div>
+
+        <!-- Thumbnail Preview for Uploaded Receipt / UPI Screenshot -->
+        <div id="imagePreviewBox" class="image-preview-box hidden">
+          <img id="imagePreviewImg" class="image-preview-thumb" alt="Uploaded receipt or UPI screenshot preview" />
+          <div class="image-preview-meta">
+            <span class="image-preview-tag">Receipt / UPI Attached</span>
+            <span id="imagePreviewName" class="image-preview-name">receipt.png</span>
+          </div>
+          <button type="button" id="removeImageBtn" class="text-btn remove-img-btn" aria-label="Remove uploaded image">
+            Remove
+          </button>
+        </div>
+
+        <div class="controls-row">
+          <div class="budget-field">
+            <label for="budgetInput" class="field-label">Monthly Pocket Money / Budget (₹)</label>
+            <div class="currency-input">
+              <span class="currency-prefix">₹</span>
+              <input
+                type="number"
+                id="budgetInput"
+                value="6000"
+                min="100"
+                step="100"
+                placeholder="6000"
+              />
+            </div>
+          </div>
+
+          <div class="goal-field">
+            <label for="goalInput" class="field-label">
+              Savings Goal (Optional)
+              <span class="label-hint">Reverse-plan daily limit</span>
+            </label>
+            <input
+              type="text"
+              id="goalInput"
+              class="text-input"
+              placeholder="Goa Trip - ₹8,000 in 45 days"
+              autocomplete="off"
+            />
+          </div>
+
+          <button type="button" id="analyzeBtn" class="btn-primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+            <span>Analyze &amp; Predict Burn-Rate</span>
+          </button>
+        </div>
+
+        <!-- Inline Alert / Error Banner -->
+        <div id="errorBanner" class="error-banner hidden" role="alert">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span id="errorMessage">Something went wrong.</span>
+        </div>
+      </section>
+
+      <!-- Visual Dashboard (Results Section) -->
+      <section class="results-area" aria-live="polite">
+        <!-- Empty State -->
+        <div id="emptyState" class="card empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20V10"/>
+              <path d="M18 20V4"/>
+              <path d="M6 20v-4"/>
+            </svg>
+          </div>
+          <h3>Your Burn-Rate Telemetry Awaits</h3>
+          <p>
+            Paste your chaotic hostel spends on the left (or hit <strong>Load Sample Data</strong>)
+            and run the predictor to see your financial verdict.
+          </p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="card loading-state hidden">
+          <div class="scanner-ring" aria-hidden="true">
+            <div class="scanner-core"></div>
+          </div>
+          <p id="loadingStatusText" class="loading-status">Scanning expenses...</p>
+          <p class="loading-sub">Gemini 3.5 Flash-Lite is crunching your hostel survival math</p>
+        </div>
+
+        <!-- Dashboard Content -->
+        <div id="dashboardContent" class="dashboard-content hidden">
+          <!-- KPI Metric Cards -->
+          <div class="kpi-grid">
+            <article class="card kpi-card stagger-card" style="--stagger: 0" id="totalSpentCard">
+              <div class="kpi-top-row">
+                <span class="kpi-label">Total Spent (Logged)</span>
+                <span class="kpi-status-pill pill-neutral" id="kpiSpendStatusPill">Logged</span>
+              </div>
+              <div class="kpi-value mono-num" id="kpiTotalSpent">₹0</div>
+              <span class="kpi-meta" id="kpiTopLeak">Top Leak: —</span>
+            </article>
+
+            <article class="card kpi-card stagger-card" style="--stagger: 1" id="predictedMonthlyCard">
+              <div class="kpi-top-row">
+                <span class="kpi-label">Predicted Monthly Total</span>
+                <span class="kpi-status-pill pill-safe" id="kpiBudgetStatusPill">On Track</span>
+              </div>
+              <div class="kpi-value mono-num neon-cyan" id="kpiPredictedMonthly">₹0</div>
+              <span class="kpi-meta" id="kpiBudgetDelta">vs ₹6,000 budget</span>
+            </article>
+
+            <article class="card kpi-card stagger-card" style="--stagger: 2" id="daysBrokeCard">
+              <div class="kpi-top-row">
+                <span class="kpi-label">Days Until Broke</span>
+                <span class="kpi-status-pill pill-safe" id="kpiRunwayStatusPill">Safe</span>
+              </div>
+              <div class="kpi-value mono-num" id="kpiDaysUntilBroke">0 days</div>
+              <span class="kpi-meta" id="kpiSurvivalBadge">Calculating runway...</span>
+            </article>
+          </div>
+
+          <!-- What-If Survival Simulator -->
+          <article class="card simulator-card stagger-card" style="--stagger: 3" aria-labelledby="simulatorHeading">
+            <div class="card-header compact">
+              <div>
+                <h3 id="simulatorHeading">What-If Survival Simulator</h3>
+                <p class="card-desc">Drag sliders to test instant habit cuts without re-running AI</p>
+              </div>
+              <span id="simComparisonBadge" class="sim-badge mono-num">
+                0 days &rarr; 0 days (+0 days)
+              </span>
+            </div>
+
+            <div class="simulator-sliders">
+              <div class="slider-control">
+                <div class="slider-label-row">
+                  <label for="foodCutSlider">Cut Food &amp; Delivery Spend by %</label>
+                  <span id="foodCutValue" class="slider-value mono-num">0%</span>
+                </div>
+                <input
+                  type="range"
+                  id="foodCutSlider"
+                  class="neon-slider"
+                  min="0"
+                  max="80"
+                  step="1"
+                  value="0"
+                />
+                <div class="slider-scale mono-num">
+                  <span>0%</span>
+                  <span>40%</span>
+                  <span>80%</span>
+                </div>
+              </div>
+
+              <div class="slider-control">
+                <div class="slider-label-row">
+                  <label for="travelCutSlider">Cut Travel Spend by %</label>
+                  <span id="travelCutValue" class="slider-value slider-value-purple mono-num">0%</span>
+                </div>
+                <input
+                  type="range"
+                  id="travelCutSlider"
+                  class="neon-slider neon-slider-purple"
+                  min="0"
+                  max="80"
+                  step="1"
+                  value="0"
+                />
+                <div class="slider-scale mono-num">
+                  <span>0%</span>
+                  <span>40%</span>
+                  <span>80%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="simulator-metrics">
+              <div class="sim-metric-box">
+                <span class="sim-metric-label">New Predicted Monthly Spend</span>
+                <strong id="simNewMonthlySpend" class="sim-metric-value mono-num">₹0</strong>
+              </div>
+              <div class="sim-metric-box">
+                <span class="sim-metric-label">Monthly Savings (₹)</span>
+                <strong id="simMonthlySavings" class="sim-metric-value neon-emerald mono-num">₹0</strong>
+              </div>
+              <div class="sim-metric-box">
+                <span class="sim-metric-label">New Days Until Broke</span>
+                <strong id="simNewDaysUntilBroke" class="sim-metric-value neon-cyan mono-num">0 days</strong>
+              </div>
+            </div>
+          </article>
+
+          <!-- Senior's Reality Check + Goal Feasibility Tracker -->
+          <div class="verdicts-grid">
+            <article class="card roast-card stagger-card" id="roastCard" style="--stagger: 4">
+              <div class="roast-header">
+                <span class="roast-pill">🔥 Senior's Reality Check</span>
+                <span id="financialGradePill" class="grade-badge mono-num">Grade: —</span>
+              </div>
+              <blockquote id="roastVerdictText" class="roast-quote">
+                —
+              </blockquote>
+              <div class="voice-controls">
+                <button type="button" id="voiceRoastBtn" class="btn-voice" aria-pressed="false">
+                  <span id="voiceBtnLabel">🔊 Play Voice Roast</span>
+                </button>
+                <div id="voiceWave" class="voice-wave" aria-hidden="true">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card goal-card stagger-card" style="--stagger: 5">
+              <div class="goal-header">
+                <span class="goal-pill">🎯 Goal Feasibility Tracker</span>
+                <span id="goalTagPill" class="goal-tag">Reverse-Planner</span>
+              </div>
+              <p id="goalVerdictText" class="goal-verdict">
+                —
+              </p>
+            </article>
+          </div>
+
+          <!-- Midnight Impulse Blocker -->
+          <article class="card impulse-card stagger-card" style="--stagger: 6" aria-labelledby="impulseHeading">
+            <div class="card-header compact">
+              <div>
+                <h3 id="impulseHeading">🛑 Impulse Buy Judge — Should I Buy This?</h3>
+                <p class="card-desc">Midnight temptation check against your live survival runway</p>
+              </div>
+              <span class="impulse-tag mono-num">Instant Verdict</span>
+            </div>
+
+            <div class="impulse-form">
+              <div class="impulse-field">
+                <label for="impulseItemInput" class="field-label">Item Name</label>
+                <input
+                  type="text"
+                  id="impulseItemInput"
+                  class="text-input"
+                  placeholder="Zomato Biryani"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="impulse-field impulse-price-field">
+                <label for="impulsePriceInput" class="field-label">Price (₹)</label>
+                <div class="currency-input">
+                  <span class="currency-prefix">₹</span>
+                  <input
+                    type="number"
+                    id="impulsePriceInput"
+                    min="1"
+                    step="1"
+                    placeholder="320"
+                  />
+                </div>
+              </div>
+
+              <button type="button" id="judgeImpulseBtn" class="btn-judge">
+                Judge My Purchase
+              </button>
+            </div>
+
+            <div id="impulseVerdictBox" class="impulse-verdict-box hidden" aria-live="polite">
+              <div class="impulse-verdict-top">
+                <span id="impulseStampBadge" class="impulse-stamp">REJECTED ❌</span>
+                <span id="impulseCostText" class="impulse-cost mono-num">Costs 0.0 survival days</span>
+              </div>
+              <p id="impulseWarningText" class="impulse-warning"></p>
+              <p id="impulseAltText" class="impulse-alt"></p>
+            </div>
+          </article>
+
+          <!-- Chart + Action Plan Grid -->
+          <div class="analytics-grid">
+            <!-- Chart Card -->
+            <article class="card chart-card stagger-card" style="--stagger: 7">
+              <div class="card-header compact">
+                <div>
+                  <h3>Category Breakdown</h3>
+                  <p class="card-desc">Where your pocket money is leaking</p>
+                </div>
+                <div class="chart-toggle" role="group" aria-label="Chart Type">
+                  <button type="button" class="toggle-pill active" data-chart-type="doughnut">Donut</button>
+                  <button type="button" class="toggle-pill" data-chart-type="bar">Bar</button>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+              </div>
+            </article>
+
+            <!-- Action Plan -->
+            <article class="card action-card stagger-card" style="--stagger: 8">
+              <div class="card-header compact">
+                <div>
+                  <h3>3-Step Survival Plan</h3>
+                  <p class="card-desc">Check off moves as you lock them in</p>
+                </div>
+                <span id="actionProgress" class="progress-pill mono-num">0 / 3</span>
+              </div>
+              <ul id="actionPlanList" class="action-list"></ul>
+            </article>
+          </div>
+
+          <!-- Shareable Bankruptcy Receipt Card -->
+          <article class="card receipt-wrapper-card stagger-card" style="--stagger: 9" aria-labelledby="receiptTitle">
+            <div class="receipt-toolbar">
+              <div>
+                <h3 id="receiptTitle">Shareable Verdict</h3>
+                <p class="card-desc">Flex or cry over your hostel burn-rate in the group chat</p>
+              </div>
+              <button type="button" id="copyRoastBtn" class="btn-copy">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                Copy Roast Summary
+              </button>
+            </div>
+
+            <div class="thermal-receipt" id="bankruptcyReceipt">
+              <div class="receipt-edge receipt-edge-top" aria-hidden="true"></div>
+              <div class="receipt-body">
+                <div class="receipt-head">
+                  <span class="receipt-kicker">*** HOSTELSPEND TELEMETRY ***</span>
+                  <h4 class="receipt-title">HOSTEL BANKRUPTCY RECEIPT</h4>
+                  <span id="receiptGradeBadge" class="receipt-grade-badge">GRADE: F</span>
+                </div>
+
+                <div class="receipt-divider" aria-hidden="true"></div>
+
+                <dl class="receipt-rows">
+                  <div class="receipt-row">
+                    <dt>LOGGED SPEND</dt>
+                    <dd id="receiptLoggedSpend">₹0</dd>
+                  </div>
+                  <div class="receipt-row">
+                    <dt>PREDICTED BURN / MO</dt>
+                    <dd id="receiptPredictedBurn">₹0</dd>
+                  </div>
+                  <div class="receipt-row">
+                    <dt>SURVIVAL DAYS</dt>
+                    <dd id="receiptSurvivalDays">0 DAYS</dd>
+                  </div>
+                  <div class="receipt-row">
+                    <dt>TOP LEAK</dt>
+                    <dd id="receiptTopLeak">—</dd>
+                  </div>
+                </dl>
+
+                <div class="receipt-divider" aria-hidden="true"></div>
+
+                <div class="receipt-stamp-box">
+                  <span id="receiptSavageStamp" class="receipt-stamp">STAMPED: SURVIVAL AUDIT PENDING</span>
+                </div>
+              </div>
+              <div class="receipt-edge receipt-edge-bottom" aria-hidden="true"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Tab Panel 2: Hostel Udhaar Splitter — WhatsApp to UPI QR -->
+    <section
+      id="udhaarSplitterTabPanel"
+      class="main-grid hidden"
+      role="tabpanel"
+      aria-labelledby="tabUdhaarBtn"
+    >
+      <!-- Left Card: Udhaar Inputs -->
+      <section class="card input-card" aria-labelledby="udhaarHeading">
+        <div class="card-header input-card-header">
+          <div>
+            <h2 id="udhaarHeading">💸 Hostel Udhaar Splitter — WhatsApp to UPI QR</h2>
+            <p class="card-desc">Paste chaotic group chat logs &amp; generate instant scannable UPI vasooli QRs</p>
+          </div>
+          <div class="upload-wrap">
+            <button type="button" id="loadSampleChatBtn" class="btn-outline btn-outline-accent">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              Load Sample Chat
+            </button>
+          </div>
+        </div>
+
+        <div class="udhaar-identity-grid">
+          <div>
+            <label for="udhaarUpiIdInput" class="field-label">Your UPI ID</label>
+            <input
+              type="text"
+              id="udhaarUpiIdInput"
+              class="text-input mono-num"
+              placeholder="harsh@okaxis"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div>
+            <label for="udhaarUserNameInput" class="field-label">Your Name</label>
+            <input
+              type="text"
+              id="udhaarUserNameInput"
+              class="text-input"
+              placeholder="Harsh"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <div class="textarea-wrap">
+          <label for="udhaarChatInput" class="field-label">
+            Messy WhatsApp Group Chat Log
+            <span class="label-hint">Hinglish / English supported</span>
+          </label>
+          <textarea
+            id="udhaarChatInput"
+            rows="8"
+            placeholder="Maine 600 ka pizza diya, Aman aur Rohit ne khaya, Rohit ne 100 wapas diye, aur Aman ne 150 ki cold drink mangwayi sabke liye..."
+          ></textarea>
+          <div class="textarea-footer">
+            <span id="udhaarChatStatus" class="muted-meta">Ready for WhatsApp chat</span>
+            <button type="button" id="clearUdhaarChatBtn" class="text-btn">Clear</button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <button type="button" id="calculateSplitBtn" class="btn-primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="14" y="14" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+            </svg>
+            <span>Calculate Splits &amp; Generate UPI QRs</span>
+          </button>
+        </div>
+
+        <!-- Inline Alert / Error Banner -->
+        <div id="udhaarErrorBanner" class="error-banner hidden" role="alert">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span id="udhaarErrorMessage">Something went wrong.</span>
+        </div>
+      </section>
+
+      <!-- Right Area: Settlements & Live UPI QRs -->
+      <section class="results-area" aria-live="polite">
+        <div id="udhaarEmptyState" class="card empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="14" y="14" width="7" height="7"/>
+              <path d="M3 14h7v7H3z"/>
+            </svg>
+          </div>
+          <h3>Zero-Awkwardness Vasooli Engine</h3>
+          <p>
+            Enter your UPI ID &amp; name, paste your hostel group chat (or click <strong>Load Sample Chat</strong>),
+            and generate scannable UPI QR codes + savage Hinglish reminders in seconds.
+          </p>
+        </div>
+
+        <div id="udhaarLoadingState" class="card loading-state hidden">
+          <div class="scanner-ring" aria-hidden="true">
+            <div class="scanner-core"></div>
+          </div>
+          <p id="udhaarLoadingStatusText" class="loading-status">Decoding WhatsApp chaos...</p>
+          <p class="loading-sub">Calculating fair shares, repayments &amp; UPI QR payloads</p>
+        </div>
+
+        <div id="udhaarResultsContent" class="dashboard-content hidden">
+          <article class="card udhaar-summary-card stagger-card" style="--stagger: 0">
+            <div class="udhaar-summary-top">
+              <div>
+                <span class="kpi-label">Party / Expense Summary</span>
+                <p id="udhaarSummaryText" class="udhaar-summary-text">—</p>
+              </div>
+              <div class="udhaar-pool-box">
+                <span class="kpi-label">Total Pool</span>
+                <strong id="udhaarTotalPool" class="udhaar-pool-value mono-num">₹0</strong>
+              </div>
+            </div>
+          </article>
+
+          <div id="settlementGrid" class="settlement-grid"></div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="toast hidden" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span id="toastMessage">Copied!</span>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
